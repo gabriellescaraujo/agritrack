@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriTrack - Painel de Projetos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --green: #3fb950;
+    --green-dim: #1a3a22;
+    --yellow: #d29922;
+    --yellow-dim: #3a2e0a;
+    --red: #f85149;
+    --red-dim: #3a1212;
+    --blue: #58a6ff;
+    --blue-dim: #0d2149;
+    --purple: #bc8cff;
+    --text: #e6edf3;
+    --text-dim: #7d8590;
+    --accent: #3fb950;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header-left span {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .today-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  /* KPI row */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi.green::before { background: var(--green); }
+  .kpi.yellow::before { background: var(--yellow); }
+  .kpi.red::before { background: var(--red); }
+  .kpi.blue::before { background: var(--blue); }
+
+  .kpi-val {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi.green .kpi-val { color: var(--green); }
+  .kpi.yellow .kpi-val { color: var(--yellow); }
+  .kpi.red .kpi-val { color: var(--red); }
+  .kpi.blue .kpi-val { color: var(--blue); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Filters */
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+  }
+
+  .filter-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--text-dim); color: var(--text); }
+  .filter-btn.active { background: var(--surface2); border-color: var(--blue); color: var(--blue); }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+  }
+
+  .add-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--green);
+    background: var(--green-dim);
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-btn:hover { background: var(--green); color: #000; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  .project-name { font-weight: 700; font-size: 13px; }
+  .project-team {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .status-ok { background: var(--green-dim); color: var(--green); border: 1px solid #2a5c34; }
+  .status-ok .badge-dot { background: var(--green); }
+  .status-warn { background: var(--yellow-dim); color: var(--yellow); border: 1px solid #5c4a1e; }
+  .status-warn .badge-dot { background: var(--yellow); }
+  .status-late { background: var(--red-dim); color: var(--red); border: 1px solid #5c1e1e; }
+  .status-late .badge-dot { background: var(--red); }
+  .status-hold { background: #1e2230; color: var(--text-dim); border: 1px solid var(--border); }
+  .status-hold .badge-dot { background: var(--text-dim); }
+
+  .type-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .type-prod { color: var(--purple); border-color: #4a2a6a; background: #1e1230; }
+  .type-proj { color: var(--blue); border-color: #1e3a5c; background: #0d1a2e; }
+
+  /* Progress bar */
+  .prog-wrap { display: flex; align-items: center; gap: 8px; }
+  .prog-bar {
+    flex: 1;
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .prog-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 30px;
+    text-align: right;
+  }
+
+  .deadline {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+  .deadline-ok { color: var(--green); }
+  .deadline-warn { color: var(--yellow); }
+  .deadline-late { color: var(--red); }
+
+  .days-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .days-ok { background: var(--green-dim); color: var(--green); }
+  .days-warn { background: var(--yellow-dim); color: var(--yellow); }
+  .days-late { background: var(--red-dim); color: var(--red); }
+
+  .action-btn {
+    font-size: 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+  .action-btn:hover { opacity: 1; }
+
+  /* Right panel */
+  .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Timeline */
+  .timeline { padding: 12px 16px; }
+  .tl-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .tl-item:last-child { margin-bottom: 0; }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 18px;
+    bottom: -16px;
+    width: 1px;
+    background: var(--border);
+  }
+  .tl-item:last-child::before { display: none; }
+  .tl-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+    border: 2px solid;
+  }
+  .tl-dot.green { background: var(--green); border-color: var(--green); }
+  .tl-dot.yellow { background: var(--yellow); border-color: var(--yellow); }
+  .tl-dot.red { background: var(--red); border-color: var(--red); }
+  .tl-dot.blue { background: transparent; border-color: var(--blue); }
+
+  .tl-content { flex: 1; }
+  .tl-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .tl-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* Team load */
+  .team-list { padding: 12px 16px; }
+  .team-item { margin-bottom: 14px; }
+  .team-item:last-child { margin-bottom: 0; }
+  .team-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .team-name { font-size: 12px; font-weight: 600; }
+  .team-count {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .load-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .load-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 420px;
+    max-width: 95vw;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal h2 { font-size: 16px; font-weight: 800; margin-bottom: 16px; }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .form-input, .form-select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--blue); }
+  .form-select option { background: var(--surface); }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+  .btn-cancel {
+    font-family: 'Syne', sans-serif;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-save {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    background: var(--green);
+    color: #000;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-save:hover { opacity: 0.85; }
+
+  .empty-state {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>🌱 AgriTrack</h1>
+    <span>Painel de Projetos & Entregas</span>
+  </div>
+  <div class="today-badge" id="todayBadge"></div>
+</header>
+
+<div class="kpis">
+  <div class="kpi green">
+    <div class="kpi-val" id="kpi-total">0</div>
+    <div class="kpi-label">Total de itens</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-val" id="kpi-ok">0</div>
+    <div class="kpi-label">No prazo</div>
+  </div>
+  <div class="kpi yellow">
+    <div class="kpi-val" id="kpi-warn">0</div>
+    <div class="kpi-label">Atenção (≤14d)</div>
+  </div>
+  <div class="kpi red">
+    <div class="kpi-val" id="kpi-late">0</div>
+    <div class="kpi-label">Atrasados</div>
+  </div>
+</div>
+
+<div class="filters">
+  <span class="filter-label">Filtrar:</span>
+  <button class="filter-btn active" onclick="setFilter('all', this)">Todos</button>
+  <button class="filter-btn" onclick="setFilter('PRODUTO', this)">Produtos</button>
+  <button class="filter-btn" onclick="setFilter('PROJETO', this)">Projetos</button>
+  <button class="filter-btn" onclick="setFilter('late', this)">⚠ Atrasados</button>
+  <button class="filter-btn" onclick="setFilter('warn', this)">⏰ Atenção</button>
+</div>
+
+<div class="main-grid">
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Projetos & Entregas</span>
+      <button class="add-btn" onclick="openModal()">+ Adicionar</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Projeto / Produto</th>
+            <th>Tipo</th>
+            <th>Equipe</th>
+            <th>Status</th>
+            <th>Progresso</th>
+            <th>Prazo</th>
+            <th>Dias</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none">Nenhum item encontrado.</div>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Próximas Entregas</span></div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Carga por Equipe</span></div>
+      <div class="team-list" id="teamList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Novo Item</h2>
+    <div class="form-row">
+      <label class="form-label">Nome do Projeto / Produto</label>
+      <input class="form-input" id="f-name" placeholder="Ex: SisAgro Web">
+    </div>
+    <div class="form-row-2">
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Tipo</label>
+        <select class="form-select" id="f-type">
+          <option value="PRODUTO">Produto</option>
+          <option value="PROJETO">Projeto</option>
+        </select>
+      </div>
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="f-status">
+          <option value="ok">No prazo</option>
+          <option value="warn">Atenção</option>
+          <option value="late">Atrasado</option>
+          <option value="hold">Em pausa</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row" style="margin-top:12px">
+      <label class="form-label">Equipe responsável</label>
+      <input class="form-input" id="f-team" placeholder="Ex: Squad Backend">
+    </div>
+    <div class="form-row-2">
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Prazo</label>
+        <input class="form-input" id="f-deadline" type="date">
+      </div>
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Progresso (%)</label>
+        <input class="form-input" id="f-progress" type="number" min="0" max="100" placeholder="0">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveItem()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Persistence with localStorage
+function loadItems() {
+  const stored = localStorage.getItem('agritrack_items');
+  if (stored) {
+    return JSON.parse(stored);
+  }
+  // Default data
+  return [
+    { name: 'SisAgro Web', type: 'PRODUTO', team: 'Squad Frontend', status: 'ok', deadline: offsetDate(45), progress: 72 },
+    { name: 'App Mobile Campo', type: 'PRODUTO', team: 'Squad Mobile', status: 'warn', deadline: offsetDate(10), progress: 55 },
+    { name: 'API Telemetria', type: 'PRODUTO', team: 'Squad Backend', status: 'ok', deadline: offsetDate(60), progress: 80 },
+    { name: 'Dashboard BI Safra', type: 'PROJETO', team: 'Squad Data', status: 'late', deadline: offsetDate(-5), progress: 40 },
+    { name: 'Integração ERP Agrícola', type: 'PROJETO', team: 'Squad Backend', status: 'warn', deadline: offsetDate(8), progress: 65 },
+    { name: 'Portal Cliente Agro', type: 'PRODUTO', team: 'Squad Frontend', status: 'ok', deadline: offsetDate(90), progress: 30 },
+    { name: 'Módulo Rastreabilidade', type: 'PROJETO', team: 'Squad QA', status: 'hold', deadline: offsetDate(30), progress: 20 },
+  ];
+}
+
+function saveItems() {
+  localStorage.setItem('agritrack_items', JSON.stringify(items));
+}
+
+const today = new Date();
+document.getElementById('todayBadge').textContent = today.toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short', year:'numeric'});
+
+let editIndex = null;
+let currentFilter = 'all';
+let items = loadItems();
+
+function offsetDate(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
+function daysUntil(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const diff = Math.ceil((d - new Date(today.toDateString())) / 86400000);
+  return diff;
+}
+
+function statusLabel(s) {
+  return { ok: 'No prazo', warn: 'Atenção', late: 'Atrasado', hold: 'Em pausa' }[s] || s;
+}
+function statusClass(s) {
+  return { ok: 'status-ok', warn: 'status-warn', late: 'status-late', hold: 'status-hold' }[s] || '';
+}
+function progColor(p) {
+  if (p >= 70) return 'var(--green)';
+  if (p >= 40) return 'var(--yellow)';
+  return 'var(--red)';
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function filteredItems() {
+  return items.filter(item => {
+    const d = daysUntil(item.deadline);
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'PRODUTO') return item.type === 'PRODUTO';
+    if (currentFilter === 'PROJETO') return item.type === 'PROJETO';
+    if (currentFilter === 'late') return item.status === 'late' || d < 0;
+    if (currentFilter === 'warn') return (item.status === 'warn') || (d >= 0 && d <= 14);
+    return true;
+  });
+}
+
+function render() {
+  const list = filteredItems();
+  const body = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = items.length;
+  document.getElementById('kpi-ok').textContent = items.filter(i => i.status === 'ok').length;
+  document.getElementById('kpi-warn').textContent = items.filter(i => i.status === 'warn').length;
+  document.getElementById('kpi-late').textContent = items.filter(i => i.status === 'late').length;
+
+  if (list.length === 0) {
+    body.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    body.innerHTML = list.map((item, i) => {
+      const realIdx = items.indexOf(item);
+      const d = daysUntil(item.deadline);
+      const dClass = d < 0 ? 'deadline-late' : d <= 14 ? 'deadline-warn' : 'deadline-ok';
+      const dBadge = d < 0 ? `days-late` : d <= 14 ? 'days-warn' : 'days-ok';
+      const dLabel = d < 0 ? `${Math.abs(d)}d atraso` : d === 0 ? 'Hoje!' : `${d}d`;
+      const dStr = new Date(item.deadline + 'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit', month:'short'});
+      const typeClass = item.type === 'PRODUTO' ? 'type-prod' : 'type-proj';
+      return `<tr>
+        <td>
+          <div class="project-name">${item.name}</div>
+        </td>
+        <td><span class="type-badge ${typeClass}">${item.type}</span></td>
+        <td><span class="project-team">${item.team}</span></td>
+        <td><span class="badge ${statusClass(item.status)}"><span class="badge-dot"></span>${statusLabel(item.status)}</span></td>
+        <td>
+          <div class="prog-wrap">
+            <div class="prog-bar"><div class="prog-fill" style="width:${item.progress}%;background:${progColor(item.progress)}"></div></div>
+            <span class="prog-pct">${item.progress}%</span>
+          </div>
+        </td>
+        <td><span class="deadline ${dClass}">${dStr}</span></td>
+        <td><span class="days-badge ${dBadge}">${dLabel}</span></td>
+        <td>
+          <button class="action-btn" onclick="editItem(${realIdx})" title="Editar">✏️</button>
+          <button class="action-btn" onclick="deleteItem(${realIdx})" title="Remover">🗑️</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  renderTimeline();
+  renderTeams();
+}
+
+function renderTimeline() {
+  const sorted = [...items]
+    .filter(i => i.status !== 'hold')
+    .sort((a,b) => new Date(a.deadline) - new Date(b.deadline))
+    .slice(0, 5);
+
+  const colors = { ok: 'green', warn: 'yellow', late: 'red', hold: 'blue' };
+  document.getElementById('timeline').innerHTML = sorted.map(item => {
+    const d = daysUntil(item.deadline);
+    const dStr = new Date(item.deadline + 'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit', month:'short'});
+    const dLabel = d < 0 ? `${Math.abs(d)}d atrasado` : d === 0 ? 'Hoje' : `em ${d}d`;
+    return `<div class="tl-item">
+      <div class="tl-dot ${colors[item.status] || 'blue'}"></div>
+      <div class="tl-content">
+        <div class="tl-title">${item.name}</div>
+        <div class="tl-meta">${dStr} · ${dLabel} · ${item.team}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTeams() {
+  const teams = {};
+  items.forEach(item => {
+    if (!teams[item.team]) teams[item.team] = 0;
+    teams[item.team]++;
+  });
+  const max = Math.max(...Object.values(teams));
+  const colors = ['var(--green)', 'var(--blue)', 'var(--yellow)', 'var(--purple)', 'var(--red)'];
+  const entries = Object.entries(teams).sort((a,b) => b[1]-a[1]);
+  document.getElementById('teamList').innerHTML = entries.map(([name, count], i) => {
+    const pct = Math.round((count / max) * 100);
+    return `<div class="team-item">
+      <div class="team-row">
+        <span class="team-name">${name}</span>
+        <span class="team-count">${count} item${count > 1 ? 's' : ''}</span>
+      </div>
+      <div class="load-bar">
+        <div class="load-fill" style="width:${pct}%;background:${colors[i % colors.length]}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openModal(idx = null) {
+  editIndex = idx;
+  document.getElementById('modalTitle').textContent = idx !== null ? 'Editar Item' : 'Novo Item';
+  if (idx !== null) {
+    const item = items[idx];
+    document.getElementById('f-name').value = item.name;
+    document.getElementById('f-type').value = item.type;
+    document.getElementById('f-team').value = item.team;
+    document.getElementById('f-status').value = item.status;
+    document.getElementById('f-deadline').value = item.deadline;
+    document.getElementById('f-progress').value = item.progress;
+  } else {
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-type').value = 'PRODUTO';
+    document.getElementById('f-team').value = '';
+    document.getElementById('f-status').value = 'ok';
+    document.getElementById('f-deadline').value = offsetDate(30);
+    document.getElementById('f-progress').value = 0;
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editIndex = null;
+}
+
+function saveItem() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Informe o nome do projeto.'); return; }
+  const item = {
+    name,
+    type: document.getElementById('f-type').value,
+    team: document.getElementById('f-team').value.trim() || 'Sem equipe',
+    status: document.getElementById('f-status').value,
+    deadline: document.getElementById('f-deadline').value,
+    progress: parseInt(document.getElementById('f-progress').value) || 0,
+  };
+  if (editIndex !== null) {
+    items[editIndex] = item;
+  } else {
+    items.push(item);
+  }
+  saveItems();
+  closeModal();
+  render();
+}
+
+function editItem(idx) { openModal(idx); }
+
+function deleteItem(idx) {
+  if (confirm(`Remover "${items[idx].name}"?`)) {
+    items.splice(idx, 1);
+    saveItems();
+    render();
+  }
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+render();
+</script>
+</body>
+</html>
